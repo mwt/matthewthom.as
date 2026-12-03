@@ -12,3 +12,4 @@ Other cool people I've met with websites who have the last name Thomas.
 - [Ella Thomas](https://ella.thomas.cat): Communications Professional
 - [Chris K. Thomas](https://chriskthomas.com): Author and Teacher
 - [Caroline Thomas](https://sites.google.com/site/carotho14/): Associate Professor of Economics at UT Austin
+- [Trent Thomas](https://trentagon.github.io): Planetary Science Postdoc at MIT
