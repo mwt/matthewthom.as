@@ -18,8 +18,8 @@
 {% endif %}
 
 {% if page.url and site.url %}
-  <link rel="canonical" href="{{ page.url | absolute_url: site.url }}" />
-  <meta property="og:url" content="{{ page.url | absolute_url: site.url }}" />
+  <link rel="canonical" href="{{ page.url | htmlBaseUrl: site.url }}" />
+  <meta property="og:url" content="{{ page.url | htmlBaseUrl: site.url }}" />
 {% endif %}
 
 {% if site.title %}

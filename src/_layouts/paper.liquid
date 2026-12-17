@@ -10,7 +10,7 @@
   {%- if pdf -%}
     <meta
       name="citation_pdf_url"
-      content="{{ pdf | absolute_url: site.url }}">
+      content="{{ pdf | htmlBaseUrl: site.url }}">
   {%- endif -%}
   {%- if journal -%}
     {%- unless rnr -%}

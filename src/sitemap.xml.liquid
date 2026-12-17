@@ -8,7 +8,7 @@ eleventyExcludeFromCollections: true
   {%- for sitemap_page in collections.all -%}
     {%- if not sitemap_page.data.draft %}
       <url>
-        <loc>{{ sitemap_page.url | absolute_url: site.url }}</loc>
+        <loc>{{ sitemap_page.url | htmlBaseUrl: site.url }}</loc>
         <lastmod>{{ sitemap_page.date | date_to_xmlschema }}</lastmod>
         <changefreq>
           {%- if sitemap_page.data.changeFreq -%}

@@ -11,14 +11,13 @@ const markdownItAttrs = require("markdown-it-attrs");
 const markdownItFootnote = require("markdown-it-footnote");
 
 // 11ty plugins
-const pluginRss = require("@11ty/eleventy-plugin-rss");
+const pluginRss = require("@11ty/eleventy-plugin-rss").default;
 const pluginRev = require("eleventy-plugin-rev");
-const eleventyImage = require("@11ty/eleventy-img");
+const eleventyImage = require("@11ty/eleventy-img").default;
 const eleventySass = require("eleventy-sass");
 const syntaxHighlight = require("@11ty/eleventy-plugin-syntaxhighlight");
 
 // Postprocessing
-const htmlmin = require("html-minifier");
 const postcss = require("postcss");
 const cssnano = require("cssnano");
 
@@ -30,7 +29,9 @@ const faSolids = require("@fortawesome/free-solid-svg-icons").fas;
 // Load all brand icons for later use
 fontawesome.library.add(faBrands, faSolids);
 
-module.exports = function (eleventyConfig) {
+module.exports = async function (eleventyConfig) {
+  const { minify } = await import("html-minifier");
+
   // Set passthrough folders
   eleventyConfig.addPassthroughCopy({ static: "assets/static" });
   eleventyConfig.addPassthroughCopy("src/assets/pdfs");
@@ -68,7 +69,7 @@ module.exports = function (eleventyConfig) {
   eleventyConfig.addPlugin(syntaxHighlight);
 
   // Minify HTML and add table wrappers
-  eleventyConfig.addTransform("htmlpost", function (content) {
+  eleventyConfig.addTransform("htmlpost", async function (content) {
     // Prior to Eleventy 2.0: use this.outputPath instead
     if (this.page.outputPath && this.page.outputPath.endsWith(".html")) {
       // Add table wrappers
@@ -79,7 +80,7 @@ module.exports = function (eleventyConfig) {
       content = content.replaceAll("</table>", "</table></div>");
 
       // Minify HTML
-      let minified = htmlmin.minify(content, {
+      return minify(content, {
         useShortDoctype: true,
         removeComments: true,
         collapseWhitespace: true,
@@ -87,7 +88,6 @@ module.exports = function (eleventyConfig) {
         decodeEntities: true,
         minifyJS: true,
       });
-      return minified;
     }
 
     return content;
@@ -126,11 +126,6 @@ module.exports = function (eleventyConfig) {
   eleventyConfig.addLiquidFilter(
     "get_newest_collection_item_date",
     pluginRss.getNewestCollectionItemDate
-  );
-  eleventyConfig.addLiquidFilter("absolute_url", pluginRss.absoluteUrl);
-  eleventyConfig.addLiquidFilter(
-    "convert_html_to_absolute_urls",
-    pluginRss.convertHtmlToAbsoluteUrls
   );
 
   // Font Awesome single icon shortcode

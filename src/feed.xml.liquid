@@ -9,17 +9,17 @@ eleventyExcludeFromCollections: true
   <title>{{ site.title }}</title>
   <subtitle>{{ site.description }}</subtitle>
   <link
-    href="{{ permalink | absolute_url: site.url }}"
+    href="{{ permalink | htmlBaseUrl: site.url }}"
     rel="self" />
   <link
     href="{{ site.url }}" />
   <updated>{{ collections.posts | get_newest_collection_item_date | date_to_rfc3339 }}</updated>
-  <id>{{ permalink | absolute_url: site.url }}</id>
+  <id>{{ site.url | addPathPrefixToFullUrl }}</id>
   <author>
     <name>{{ site.title }}</name>
   </author>
   {%- for post in collections.posts | reverse %}
-    {%- assign absolutePostUrl = post.url | absolute_url: site.url %}
+    {%- assign absolutePostUrl = post.url | htmlBaseUrl: site.url %}
     <entry>
       <title>{{ post.data.title }}</title>
       <link
@@ -28,7 +28,7 @@ eleventyExcludeFromCollections: true
       <id>{{ absolutePostUrl }}</id>
       <content
         xml:lang="en"
-        type="html">{{ post.templateContent | convert_html_to_absolute_urls: absolutePostUrl | escape }}</content>
+        type="html">{{ post.templateContent | renderTransforms: post.data.page, site.url | escape }}</content>
     </entry>
   {%- endfor %}
 </feed>
