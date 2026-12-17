@@ -1,55 +1,75 @@
-// Markdown-It options
+import MarkdownIt from "markdown-it";
+import markdownItKaTeX from "@traptitech/markdown-it-katex";
+import markdownItAttrs from "markdown-it-attrs";
+import markdownItFootnote from "markdown-it-footnote";
+
+import {
+  dateToRfc3339,
+  dateToRfc822,
+  getNewestCollectionItemDate,
+  rssPlugin,
+} from "@11ty/eleventy-plugin-rss";
+import pluginRev from "eleventy-plugin-rev";
+import eleventyImage, { generateHTML } from "@11ty/eleventy-img";
+import eleventySass from "eleventy-sass";
+import syntaxHighlight from "@11ty/eleventy-plugin-syntaxhighlight";
+
+import { minify } from "html-minifier";
+import postcss from "postcss";
+import cssnano from "cssnano";
+
+import { icon, library, toHtml } from "@fortawesome/fontawesome-svg-core";
+import { fab } from "@fortawesome/free-brands-svg-icons";
+import { fas } from "@fortawesome/free-solid-svg-icons";
+
 const mdOptions = {
   html: true,
   typographer: true,
 };
 
-// Markdown-It and plugins
-const markdownIt = require("markdown-it")(mdOptions);
-const markdownItKaTeX = require("@traptitech/markdown-it-katex");
-const markdownItAttrs = require("markdown-it-attrs");
-const markdownItFootnote = require("markdown-it-footnote");
+const markdownIt = new MarkdownIt(mdOptions);
 
-// 11ty plugins
-const pluginRss = require("@11ty/eleventy-plugin-rss").default;
-const pluginRev = require("eleventy-plugin-rev");
-const eleventyImage = require("@11ty/eleventy-img").default;
-const eleventySass = require("eleventy-sass");
-const syntaxHighlight = require("@11ty/eleventy-plugin-syntaxhighlight");
+const dateFormatter = new Intl.DateTimeFormat("en", {
+  year: "numeric",
+  month: "long",
+  day: "2-digit",
+});
 
-// Postprocessing
-const postcss = require("postcss");
-const cssnano = require("cssnano");
+const htmlMinifierOptions = {
+  useShortDoctype: true,
+  removeComments: true,
+  collapseWhitespace: true,
+  conservativeCollapse: true,
+  decodeEntities: true,
+  minifyJS: true,
+};
 
-// Font Awesome
-const fontawesome = require("@fortawesome/fontawesome-svg-core");
-const faBrands = require("@fortawesome/free-brands-svg-icons").fab;
-const faSolids = require("@fortawesome/free-solid-svg-icons").fas;
+library.add(fab, fas);
 
-// Load all brand icons for later use
-fontawesome.library.add(faBrands, faSolids);
+export const config = {
+  dir: {
+    input: "./src",
+    output: "./dist",
+    includes: "_includes",
+    layouts: "_layouts",
+  },
+};
 
-module.exports = async function (eleventyConfig) {
-  const { minify } = await import("html-minifier");
-
+export default function (eleventyConfig) {
   // Set passthrough folders
   eleventyConfig.addPassthroughCopy({ static: "assets/static" });
   eleventyConfig.addPassthroughCopy("src/assets/pdfs");
 
-  // Process PDFs, but do absolutely nothing with them
+  // Keep PDFs discoverable for the sitemap without reading or rendering them.
   eleventyConfig.addTemplateFormats("pdf");
   eleventyConfig.addExtension("pdf", {
     read: false,
     outputFileExtension: "pdf",
-    compile: async (inputContent, inputPath) => {
-      return async () => {
-        return;
-      };
-    },
+    compile: () => () => undefined,
   });
 
   // Enable RSS plugin
-  eleventyConfig.addPlugin(pluginRss);
+  eleventyConfig.addPlugin(rssPlugin);
 
   // Enable asset revisioning plugin
   eleventyConfig.addPlugin(pluginRev);
@@ -70,7 +90,6 @@ module.exports = async function (eleventyConfig) {
 
   // Minify HTML and add table wrappers
   eleventyConfig.addTransform("htmlpost", async function (content) {
-    // Prior to Eleventy 2.0: use this.outputPath instead
     if (this.page.outputPath && this.page.outputPath.endsWith(".html")) {
       // Add table wrappers
       content = content.replaceAll(
@@ -80,14 +99,7 @@ module.exports = async function (eleventyConfig) {
       content = content.replaceAll("</table>", "</table></div>");
 
       // Minify HTML
-      return minify(content, {
-        useShortDoctype: true,
-        removeComments: true,
-        collapseWhitespace: true,
-        conservativeCollapse: true,
-        decodeEntities: true,
-        minifyJS: true,
-      });
+      return minify(content, htmlMinifierOptions);
     }
 
     return content;
@@ -118,41 +130,40 @@ module.exports = async function (eleventyConfig) {
 
   // Image library liquid filter
   eleventyConfig.addAsyncShortcode("image", imageShortcode);
-  eleventyConfig.addFilter("jpeg_width", jpegWidth);
+  eleventyConfig.addAsyncFilter("jpeg_width", jpegWidth);
 
   // RSS feed liquid filters
-  eleventyConfig.addLiquidFilter("date_to_rfc3339", pluginRss.dateToRfc3339);
-  eleventyConfig.addLiquidFilter("date_to_rfc822", pluginRss.dateToRfc822);
+  eleventyConfig.addLiquidFilter("date_to_rfc3339", dateToRfc3339);
+  eleventyConfig.addLiquidFilter("date_to_rfc822", dateToRfc822);
   eleventyConfig.addLiquidFilter(
     "get_newest_collection_item_date",
-    pluginRss.getNewestCollectionItemDate
+    getNewestCollectionItemDate
   );
 
   // Font Awesome single icon shortcode
-  eleventyConfig.addAsyncShortcode("fontawesome_icon", (prefix, iconName) => {
-    const icon = fontawesome.icon({ prefix, iconName });
-    return icon.html[0];
+  eleventyConfig.addShortcode("fontawesome_icon", (prefix, iconName) => {
+    return icon({ prefix, iconName }).html[0];
   });
 
   // Font Awesome filter for generating a sprite sheet
   eleventyConfig.addFilter("fontawesome_sprites", (iconList) => {
     // Get the first icon in the list
     iconList = iconList.slice(0); // Make a copy of the list
-    firstIcon = iconList.shift();
-    var spritesAbstract = fontawesome.icon(firstIcon, {
+    const firstIcon = iconList.shift();
+    const spritesAbstract = icon(firstIcon, {
       symbol: `icon-${firstIcon.iconName}`,
     }).abstract;
 
     // Add the rest of the icons (shifted list no longer has first icon)
     iconList.forEach((subIcon) => {
-      const iconAbstract = fontawesome.icon(subIcon, {
+      const iconAbstract = icon(subIcon, {
         symbol: `icon-${subIcon.iconName}`,
       }).abstract;
       // We inject the "children" into the svg tag of the first icon
       spritesAbstract[0].children.push(...iconAbstract[0].children);
     });
 
-    return fontawesome.toHtml(spritesAbstract[0]);
+    return toHtml(spritesAbstract[0]);
   });
 
   // Add collections
@@ -181,16 +192,7 @@ module.exports = async function (eleventyConfig) {
     mdLib.use(markdownItAttrs);
     mdLib.use(markdownItFootnote);
   });
-
-  return {
-    dir: {
-      input: "./src",
-      output: "./dist",
-      includes: "_includes",
-      layouts: "_layouts",
-    },
-  };
-};
+}
 
 function markdown(content, inline = false) {
   const html = markdownIt.render(content);
@@ -227,7 +229,7 @@ async function imageShortcode(src, alt, width = "auto") {
   };
 
   // You bet we throw an error on missing alt in `imageAttributes` (alt="" works okay)
-  return eleventyImage.generateHTML(metadata, imageAttributes);
+  return generateHTML(metadata, imageAttributes);
 }
 
 async function jpegWidth(src, width = "auto") {
@@ -296,12 +298,7 @@ function dateToXmlSchema(value) {
 
 function dateToString(value) {
   const date = new Date(value);
-  const formatter = new Intl.DateTimeFormat("en", {
-    year: "numeric",
-    month: "long",
-    day: "2-digit",
-  });
-  const parts = formatter.formatToParts(date);
+  const parts = dateFormatter.formatToParts(date);
   const month = parts[0].value;
   const day = Number(parts[2].value);
   const year = parts[4].value;
@@ -321,7 +318,7 @@ function bibTeX(collectionItem) {
   const paperData = collectionItem.data;
 
   // Create an array of lines for the bibTeX entry
-  bibTeXArray = [];
+  const bibTeXArray = [];
 
   // Title
   bibTeXArray.push(`title     = "${paperData.title}"`);

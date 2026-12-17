@@ -4,8 +4,8 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "build": "npx @11ty/eleventy",
-    "start": "NODE_ENV=development npx @11ty/eleventy --serve --quiet --incremental"
+    "build": "eleventy",
+    "start": "NODE_ENV=development eleventy --serve --quiet --incremental"
   },
   "repository": {
     "type": "git",

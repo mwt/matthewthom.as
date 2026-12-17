@@ -7,7 +7,7 @@
 
 # Copy the fonts to the dist folder and build the website
 curl -sS "https://docs.matthewthom.as/website-fonts.tar.xz" | tar -xJC "./" &&
-    npx @11ty/eleventy
+    npm run build
 
 # Generate the cv.pdf
 cd "./latex-temp"
